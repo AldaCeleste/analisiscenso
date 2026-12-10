@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tablero interactivo del Censo Nacional 2022: Catamarca, provincias y tendencias demográficas.">
+  <title>Censo 2022 | Tablero de indicadores</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #102d3b;
+      --navy-soft: #1d4050;
+      --teal: #087f73;
+      --teal-dark: #05675f;
+      --teal-pale: #e7f3f0;
+      --blue: #557b9c;
+      --gold: #c89138;
+      --ink: #18323d;
+      --muted: #6d8087;
+      --line: #e1e8e9;
+      --paper: #fff;
+      --canvas: #f4f7f7;
+      --shadow: 0 8px 28px #1636410c;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 14px/1.55 "Segoe UI", Arial, sans-serif; }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--teal-dark); }
+    .app { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 20; display: flex; width: 244px; flex-direction: column;
+      padding: 25px 17px 18px; background: var(--navy); color: #e5f0f1;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 2px 9px 27px; color: white; text-decoration: none; }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 11px; background: #77c7b7; color: #0f3441; font-size: .9rem; font-weight: 900; letter-spacing: -.04em; }
+    .brand-name { display: flex; flex-direction: column; font-size: .84rem; font-weight: 800; letter-spacing: .045em; line-height: 1.2; }
+    .brand-name small { margin-top: 4px; color: #9db4bb; font-size: .65rem; font-weight: 600; letter-spacing: .11em; text-transform: uppercase; }
+    .nav-label { padding: 0 11px 9px; color: #88a3ac; font-size: .66rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav button { display: flex; width: 100%; align-items: center; gap: 12px; padding: 11px 12px; border: 0; border-radius: 9px; background: transparent; color: #c2d1d4; text-align: left; transition: background .18s ease, color .18s ease; }
+    .nav button:hover { background: #ffffff0d; color: white; }
+    .nav button.active { background: #ffffff16; color: white; box-shadow: inset 3px 0 #78cbb8; }
+    .nav-icon { display: grid; width: 20px; place-items: center; color: #91cfc2; font-size: 1rem; }
+    .sidebar-note { margin-top: auto; padding: 13px 12px; border: 1px solid #ffffff16; border-radius: 10px; color: #a6bbc0; font-size: .72rem; }
+    .sidebar-note strong { display: block; margin-bottom: 4px; color: #e3eded; font-size: .76rem; }
+    .mobile-bar { display: none; }
+    .main { min-height: 100vh; margin-left: 244px; padding: 28px clamp(20px, 4vw, 54px) 34px; }
+    .topline { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; color: var(--muted); font-size: .78rem; }
+    .crumb { display: flex; align-items: center; gap: 9px; }
+    .crumb b { color: var(--ink); font-weight: 700; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .status { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #49636b; font-size: .72rem; font-weight: 650; }
+    .status::before { width: 7px; height: 7px; border-radius: 50%; background: #2d9b7e; content: ""; }
+    .print-button, .mobile-menu { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); font-size: .78rem; font-weight: 700; }
+    .print-button:hover, .mobile-menu:hover { border-color: #a9ccc5; color: var(--teal-dark); }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+    .overline { margin: 0 0 7px; color: var(--teal); font-size: .7rem; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
+    h1 { margin: 0; color: var(--navy); font-size: clamp(1.8rem, 3.5vw, 2.6rem); font-weight: 760; letter-spacing: -.045em; line-height: 1.1; }
+    .page-description { max-width: 670px; margin: 10px 0 0; color: var(--muted); font-size: .91rem; }
+    .period { flex: 0 0 auto; padding: 8px 11px; border: 1px solid #d9e7e4; border-radius: 8px; background: #edf5f3; color: #346a62; font-size: .72rem; font-weight: 750; }
+    .view { display: none; animation: appear .24s ease-out; }
+    .view.active { display: block; }
+    @keyframes appear { from { opacity: .35; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 17px; }
+    .kpi { position: relative; min-height: 126px; overflow: hidden; padding: 17px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+    .kpi::after { position: absolute; top: -21px; right: -19px; width: 66px; height: 66px; border: 12px solid #eaf4f2; border-radius: 50%; content: ""; }
+    .kpi-label { position: relative; z-index: 1; color: var(--muted); font-size: .74rem; font-weight: 700; }
+    .kpi-value { position: relative; z-index: 1; margin-top: 11px; color: var(--navy); font-size: clamp(1.35rem, 2.1vw, 1.9rem); font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+    .kpi-note { position: relative; z-index: 1; margin-top: 9px; color: #87969a; font-size: .69rem; }
+    .grid { display: grid; gap: 16px; margin-bottom: 16px; }
+    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.wide-left { grid-template-columns: minmax(0, 1.4fr) minmax(270px, .85fr); }
+    .grid.equal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card { min-width: 0; padding: 19px 20px 17px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .card h2 { margin: 0; color: var(--navy); font-size: .91rem; font-weight: 760; letter-spacing: -.01em; }
+    .card-subtitle { margin: 4px 0 0; color: #829197; font-size: .71rem; }
+    .control { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .7rem; }
+    .control select { max-width: 190px; padding: 6px 27px 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font-size: .72rem; }
+    .chart-list { display: grid; gap: 9px; }
+    .bar-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(70px, 2.3fr) auto; align-items: center; gap: 10px; min-height: 20px; }
+    .bar-label { overflow: hidden; color: #53686f; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { height: 8px; overflow: hidden; border-radius: 99px; background: #eef2f2; }
+    .bar-fill { height: 100%; min-width: 2px; border-radius: inherit; background: var(--teal); }
+    .bar-fill.secondary { background: #91b9b0; }
+    .bar-fill.gold { background: var(--gold); }
+    .bar-row.highlight .bar-label, .bar-row.highlight .bar-value { color: var(--teal-dark); font-weight: 800; }
+    .bar-row.highlight .bar-fill { background: var(--gold); }
+    .bar-value { min-width: 61px; color: #53686f; font-size: .7rem; font-variant-numeric: tabular-nums; text-align: right; }
+    .chart-note { margin: 13px 0 0; color: #89969a; font-size: .68rem; }
+    .comparison { display: grid; gap: 13px; }
+    .compare-row { display: grid; grid-template-columns: minmax(88px, .9fr) minmax(60px, .8fr) minmax(105px, 1fr); align-items: center; gap: 8px; }
+    .compare-name { color: #53686f; font-size: .72rem; }
+    .compare-bars { display: grid; gap: 4px; }
+    .compare-line { display: flex; height: 7px; align-items: center; gap: 6px; }
+    .compare-line span { height: 100%; min-width: 1px; border-radius: 99px; background: var(--teal); }
+    .compare-line.country span { background: #9ab4c5; }
+    .compare-legend { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; color: var(--muted); font-size: .65rem; }
+    .legend-key { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+    .legend-dot.country { background: #9ab4c5; }
+    .compare-values { display: grid; min-width: 105px; gap: 1px; color: #53686f; font-size: .65rem; font-variant-numeric: tabular-nums; text-align: left; white-space: normal; }
+    .delta-positive { color: var(--teal-dark); font-weight: 800; }
+    .delta-negative { color: #a36520; font-weight: 800; }
+    .insight { display: flex; gap: 13px; align-items: flex-start; padding: 14px 16px; border: 1px solid #d7e8e4; border-radius: 11px; background: #edf6f4; }
+    .insight-mark { display: grid; width: 29px; height: 29px; flex: 0 0 auto; place-items: center; border-radius: 8px; background: #d8eee8; color: var(--teal-dark); font-weight: 900; }
+    .insight strong { display: block; color: var(--navy); font-size: .77rem; }
+    .insight p { margin: 4px 0 0; color: #5d7176; font-size: .73rem; }
+    .line-chart { width: 100%; height: auto; overflow: visible; }
+    .line-chart text { fill: #7d8c90; font: 10px "Segoe UI", Arial, sans-serif; }
+    .line-chart .axis { stroke: #dfe7e7; stroke-width: 1; }
+    .line-chart .gridline { stroke: #edf1f1; stroke-width: 1; }
+    .line-chart .series { fill: none; stroke: var(--teal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .line-chart .series.secondary { stroke: #7294ae; }
+    .line-chart .area { fill: #087f7315; }
+    .line-chart circle { fill: white; stroke: var(--teal); stroke-width: 2.5; }
+    .line-chart circle.secondary { stroke: #7294ae; }
+    .dot-chart { display: grid; grid-template-columns: 1fr 38px 1fr; gap: 4px; color: var(--muted); font-size: .65rem; text-align: center; }
+    .dot-chart div { display: grid; grid-template-columns: repeat(7, 12px); justify-content: center; gap: 6px; margin: auto; }
+    .dot-chart i { width: 10px; height: 10px; border-radius: 50%; background: #80b5a9; }
+    .dot-chart i.male { background: #86a4bc; }
+    .heat-wrap { max-height: 530px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+    .heatmap { width: 100%; border-collapse: collapse; font-size: .68rem; }
+    .heatmap th { position: sticky; top: 0; z-index: 1; padding: 9px 8px; background: #f4f7f7; color: #5e747a; font-size: .64rem; font-weight: 750; text-align: right; white-space: nowrap; }
+    .heatmap th:first-child, .heatmap td:first-child { position: sticky; left: 0; z-index: 2; background: white; text-align: left; }
+    .heatmap th:first-child { z-index: 3; background: #f4f7f7; }
+    .heatmap td { padding: 8px; border-top: 1px solid #edf1f1; color: #52676d; font-variant-numeric: tabular-nums; text-align: right; }
+    .heatmap tr.catamarca td { font-weight: 800; }
+    .heatmap tr.catamarca td:first-child { color: var(--teal-dark); }
+    .heat-cell { min-width: 60px; border-radius: 5px; }
+    .stacked-bar { display: flex; height: 27px; overflow: hidden; border-radius: 7px; background: #eef2f2; }
+    .stacked-bar span { display: block; min-width: 1px; }
+    .stack-legend { display: flex; flex-wrap: wrap; gap: 9px 13px; margin-top: 11px; }
+    .stack-legend .legend-dot { width: 8px; height: 8px; }
+    .stack-row { display: grid; grid-template-columns: 110px 1fr; gap: 11px; align-items: center; margin-top: 14px; }
+    .stack-label { color: #53686f; font-size: .72rem; font-weight: 750; }
+    .donut-layout { display: grid; grid-template-columns: minmax(120px, .8fr) minmax(130px, 1.2fr); align-items: center; gap: 17px; }
+    .donut { position: relative; width: min(170px, 100%); aspect-ratio: 1; margin: auto; border-radius: 50%; }
+    .donut::after { position: absolute; inset: 25%; display: grid; place-items: center; border-radius: 50%; background: white; color: var(--navy); content: attr(data-center); font-size: .85rem; font-weight: 800; text-align: center; }
+    .donut-legend { display: grid; gap: 10px; }
+    .donut-item { display: grid; grid-template-columns: 9px 1fr auto; gap: 7px; align-items: start; color: #5a6f75; font-size: .69rem; }
+    .donut-item i { width: 8px; height: 8px; margin-top: 4px; border-radius: 50%; }
+    .donut-item b { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .funnel { display: grid; gap: 8px; }
+    .funnel-row { display: grid; grid-template-columns: 1fr 64px; gap: 10px; align-items: center; }
+    .funnel-label { color: #52676d; font-size: .7rem; }
+    .funnel-track { height: 23px; margin-top: 4px; overflow: hidden; border-radius: 5px; background: #f0f3f3; }
+    .funnel-fill { display: flex; height: 100%; align-items: center; justify-content: flex-end; min-width: 8px; padding-right: 7px; border-radius: 5px; background: linear-gradient(90deg, #9dcac0, var(--teal)); color: white; font-size: .62rem; font-weight: 800; }
+    .funnel-value { color: #53686f; font-size: .7rem; font-variant-numeric: tabular-nums; text-align: right; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px 14px; color: var(--muted); font-size: .67rem; }
+    .scatter-check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .68rem; white-space: nowrap; }
+    .scatter-check input { accent-color: var(--teal); }
+    .scatter-wrap { width: 100%; overflow: hidden; }
+    .scatter-svg { width: 100%; height: auto; }
+    .scatter-svg text { fill: #75868c; font: 9px "Segoe UI", Arial, sans-serif; }
+    .scatter-svg .grid { stroke: #e9eeee; stroke-width: 1; }
+    .scatter-svg .point { fill: #76a99e; stroke: white; stroke-width: 2; }
+    .scatter-svg .point.cat { fill: var(--gold); }
+    .scatter-svg .point.caba { fill: #bd6674; }
+    .scatter-svg .label-cat { fill: #936624; font-weight: 800; }
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: .71rem; }
+    .data-table th { padding: 9px 10px; background: #f4f7f7; color: #657a80; font-size: .65rem; text-align: right; white-space: nowrap; }
+    .data-table th:first-child, .data-table td:first-child { text-align: left; }
+    .data-table td { padding: 8px 10px; border-top: 1px solid #edf1f1; color: #50666d; text-align: right; font-variant-numeric: tabular-nums; }
+    .data-table tbody tr:hover { background: #f8fbfa; }
+    .data-table tr.catamarca td { color: var(--teal-dark); font-weight: 800; }
+    .source-note { margin-top: 21px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfc; color: #7a8a8e; font-size: .68rem; }
+    .source-note strong { color: #5d7379; }
+    .source-note p { margin: 4px 0 0; }
+    .source-note a { color: #4f7773; }
+    .mobile-overlay { display: none; }
+    @media (max-width: 1080px) {
+      .sidebar { width: 215px; }
+      .main { margin-left: 215px; padding-right: 24px; padding-left: 24px; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid.wide-left { grid-template-columns: minmax(0, 1.2fr) minmax(250px, .9fr); }
+    }
+    @media (max-width: 760px) {
+      .sidebar { width: 260px; transform: translateX(-105%); transition: transform .2s ease; box-shadow: 12px 0 34px #0b273740; }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-overlay.open { position: fixed; inset: 0; z-index: 15; display: block; background: #0b27376b; }
+      .mobile-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+      .mobile-menu { width: 40px; padding: 8px; font-size: 1rem; }
+      .mobile-title { color: var(--navy); font-size: .78rem; font-weight: 800; letter-spacing: .04em; }
+      .main { margin-left: 0; padding: 15px 16px 27px; }
+      .topline { margin-bottom: 16px; }
+      .status { display: none; }
+      .page-heading { align-items: flex-start; flex-direction: column; gap: 11px; margin-bottom: 18px; }
+      .period { order: -1; }
+      .grid.two, .grid.wide-left, .grid.equal { grid-template-columns: 1fr; }
+      .kpis { gap: 9px; }
+      .kpi { min-height: 112px; padding: 13px; }
+      .kpi-note { font-size: .65rem; }
+      .card { padding: 16px 15px; }
+      .bar-row { grid-template-columns: minmax(100px, 1fr) minmax(50px, 1.3fr) auto; gap: 7px; }
+      .compare-row { grid-template-columns: minmax(82px, .9fr) minmax(55px, .8fr) minmax(100px, 1fr); gap: 7px; }
+      .donut-layout { grid-template-columns: minmax(110px, .8fr) minmax(120px, 1.2fr); gap: 10px; }
+    }
+    @media (max-width: 420px) {
+      .main { padding-right: 11px; padding-left: 11px; }
+      .kpi-value { font-size: 1.35rem; }
+      .bar-label { font-size: .66rem; }
+      .bar-value { min-width: 54px; font-size: .65rem; }
+      .compare-row { grid-template-columns: 78px minmax(45px,1fr) 95px; gap: 6px; }
+      .donut-layout { grid-template-columns: 1fr; }
+      .donut { width: 145px; }
+    }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      body { background: white; font-size: 9pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .sidebar, .mobile-bar, .top-actions, .mobile-overlay { display: none !important; }
+      .main { margin: 0; padding: 0; }
+      .view { display: none !important; }
+      .view.active { display: block !important; }
+      .card, .kpi { box-shadow: none; break-inside: avoid; }
+      .grid { gap: 9px; margin-bottom: 9px; }
+      .card { padding: 13px; }
+      .source-note { margin-top: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Navegación de tableros">
+      <a class="brand" href="#resumen" aria-label="Tablero Censo 2022">
+        <span class="brand-mark">C22</span>
+        <span class="brand-name">ESTADÍSTICAS Y CENSOS<small>Tablero de indicadores</small></span>
+      </a>
+      <div class="nav-label">Paneles de análisis</div>
+      <nav class="nav" id="navigation">
+        <button class="active" type="button" data-view="resumen"><span class="nav-icon">◫</span>Resumen ejecutivo</button>
+        <button type="button" data-view="territorio"><span class="nav-icon">⌖</span>Territorio</button>
+        <button type="button" data-view="vivienda"><span class="nav-icon">⌂</span>Hogares y servicios</button>
+        <button type="button" data-view="poblacion"><span class="nav-icon">◷</span>Población</button>
+        <button type="button" data-view="social"><span class="nav-icon">▤</span>Educación y salud</button>
+      </nav>
+      <div class="sidebar-note"><strong>Censo Nacional 2022</strong>Resultados definitivos<br>Argentina · Catamarca</div>
+    </aside>
+    <div class="mobile-overlay" id="mobile-overlay"></div>
+
+    <main class="main">
+      <div class="mobile-bar">
+        <button class="mobile-menu" id="mobile-menu" type="button" aria-label="Abrir menú" aria-expanded="false">☰</button>
+        <span class="mobile-title">TABLERO CENSO 2022</span>
+        <span style="width:40px"></span>
+      </div>
+      <div class="topline">
+        <div class="crumb"><span>Tableros</span><span aria-hidden="true">/</span><b id="crumb-current">Resumen ejecutivo</b></div>
+        <div class="top-actions">
+          <span class="status">Datos cargados desde la planilla</span>
+          <button class="print-button" id="print-button" type="button" title="Imprimir el panel activo o guardarlo como PDF">⇩ <span>Exportar / imprimir</span></button>
+        </div>
+      </div>
+      <header class="page-heading">
+        <div>
+          <p class="overline">Resultados definitivos · Censo Nacional de Población, Hogares y Viviendas</p>
+          <h1 id="page-title">Catamarca en cifras</h1>
+          <p class="page-description" id="page-description">Indicadores seleccionados de la provincia en contexto nacional. Una lectura sintética de población, hogares y condiciones de vida.</p>
+        </div>
+        <span class="period">Argentina · 2022</span>
+      </header>
+
+      <section class="view active" id="view-resumen" data-title="Resumen ejecutivo" data-heading="Catamarca en cifras" data-description="Indicadores seleccionados de la provincia en contexto nacional. Una lectura sintética de población, hogares y condiciones de vida.">
+        <div class="kpis" id="kpis"></div>
+        <div class="grid wide-left">
+          <article class="card">
+            <div class="card-header"><div><h2>Población por provincia</h2><p class="card-subtitle">Comparación entre jurisdicciones · principales valores</p></div><label class="control">Ver por <select id="province-metric"><option value="population">Población 2022</option><option value="growth">Variación 2010–2022</option><option value="density">Densidad</option></select></label></div>
+            <div class="chart-list" id="province-rank"></div>
+            <p class="chart-note" id="province-rank-note"></p>
+          </article>
+          <article class="card">
+            <div class="card-header"><div><h2>Servicios en los hogares</h2><p class="card-subtitle">Catamarca y total del país · porcentaje</p></div></div>
+            <div class="comparison" id="services-compare"></div>
+            <div class="compare-legend"><span class="legend-key"><i class="legend-dot"></i>Catamarca</span><span class="legend-key"><i class="legend-dot country"></i>Argentina</span></div>
+          </article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <div class="card-header"><div><h2>Trayectoria de la población argentina</h2><p class="card-subtitle">Censos nacionales · habitantes</p></div></div>
+            <div id="history-chart"></div>
+            <p class="chart-note">Serie histórica transcripta en la planilla de trabajo.</p>
+          </article>
+          <article class="card">
+            <div class="card-header"><div><h2>Población por departamento</h2><p class="card-subtitle">Catamarca · principales departamentos</p></div><label class="control">Ordenar por <select id="department-metric"><option value="population">Población 2022</option><option value="growth">Variación %</option></select></label></div>
+            <div class="chart-list" id="department-rank"></div>
+            <p class="chart-note" id="department-note"></p>
+          </article>
+        </div>
+        <div class="insight" id="headline-insight"></div>
+      </section>
+
+      <section class="view" id="view-territorio" data-title="Territorio" data-heading="Territorio y distribución" data-description="Población, densidad y crecimiento en las provincias argentinas y los departamentos de Catamarca.">
+        <div class="grid equal">
+          <article class="card">
+            <div class="card-header"><div><h2>Comparación entre provincias</h2><p class="card-subtitle">Orden descendente · diez jurisdicciones destacadas</p></div><label class="control">Indicador <select id="province-metric-territory"><option value="population">Población 2022</option><option value="growth">Variación 2010–2022</option><option value="density">Densidad</option></select></label></div>
+            <div class="chart-list" id="province-rank-territory"></div>
+          </article>
+          <article class="card">
+            <div class="card-header"><div><h2>Departamentos de Catamarca</h2><p class="card-subtitle">Población censada · comparación 2010–2022</p></div><label class="control">Ordenar por <select id="department-metric-territory"><option value="population">Población 2022</option><option value="growth">Variación %</option></select></label></div>
+            <div class="chart-list" id="department-rank-territory"></div>
+            <p class="chart-note">Seleccione un criterio para reorganizar los departamentos.</p>
+          </article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <div class="card-header"><div><h2>Densidad e internet</h2><p class="card-subtitle">Cada punto representa una provincia · Censo 2022</p></div><label class="scatter-check"><input id="include-caba" type="checkbox"> Incluir CABA</label></div>
+            <div class="scatter-wrap" id="scatter-chart"></div>
+            <p class="chart-note">CABA se excluye inicialmente para facilitar la lectura de las demás jurisdicciones. La escala horizontal se reajusta al cambiar la selección.</p>
+          </article>
+          <article class="card">
+            <div class="card-header"><div><h2>Servicios seleccionados</h2><p class="card-subtitle">Brecha entre Catamarca y Argentina · puntos porcentuales</p></div></div>
+            <div class="comparison" id="territory-services"></div>
+            <div class="compare-legend"><span class="legend-key"><i class="legend-dot"></i>Catamarca</span><span class="legend-key"><i class="legend-dot country"></i>Argentina</span></div>
+          </article>
+        </div>
+        <article class="card">
+          <div class="card-header"><div><h2>Tabla provincial</h2><p class="card-subtitle">Población, crecimiento y densidad · valores censales 2010 y 2022</p></div></div>
+          <div id="province-table" class="table-wrap"></div>
+        </article>
+      </section>
+
+      <section class="view" id="view-vivienda" data-title="Hogares y servicios" data-heading="Hogares y condiciones de vida" data-description="Acceso a servicios básicos, conectividad y combustible principal para cocinar en las jurisdicciones del país.">
+        <div class="grid two">
+          <article class="card">
+            <div class="card-header"><div><h2>Acceso a servicios por provincia</h2><p class="card-subtitle">Porcentaje de hogares · escala de color de menor a mayor</p></div><label class="control">Indicador <select id="heat-indicator"></select></label></div>
+            <div class="heat-wrap" id="service-heatmap"></div>
+            <p class="chart-note">Los porcentajes corresponden al total de hogares de cada provincia. Catamarca se resalta en la tabla.</p>
+          </article>
+          <article class="card">
+            <div class="card-header"><div><h2>Combustible principal para cocinar</h2><p class="card-subtitle">Distribución porcentual de hogares</p></div></div>
+            <div id="cooking-chart"></div>
+            <p class="chart-note">El total nacional se calcula sumando las cantidades registradas por provincia en la planilla.</p>
+          </article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <div class="card-header"><div><h2>Catamarca frente al país</h2><p class="card-subtitle">Indicadores de hogares · porcentaje y brecha en puntos porcentuales</p></div></div>
+            <div class="comparison" id="housing-compare"></div>
+            <div class="compare-legend"><span class="legend-key"><i class="legend-dot"></i>Catamarca</span><span class="legend-key"><i class="legend-dot country"></i>Argentina</span></div>
+          </article>
+          <article class="card">
+            <div class="card-header"><div><h2>Resumen de cobertura</h2><p class="card-subtitle">Indicadores destacados · Catamarca</p></div></div>
+            <div class="chart-list" id="housing-kpis"></div>
+            <p class="chart-note">Porcentaje de hogares con el servicio informado en la fuente.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-poblacion" data-title="Población" data-heading="Estructura y evolución demográfica" data-description="Evolución intercensal, distribución por edades y cambios en la proporción de población de 65 años y más.">
+        <div class="grid two">
+          <article class="card">
+            <div class="card-header"><div><h2>Evolución de la población argentina</h2><p class="card-subtitle">Censos nacionales · 1869 a 2022</p></div></div>
+            <div id="population-history"></div>
+          </article>
+          <article class="card">
+            <div class="card-header"><div><h2>Población de 65 años y más</h2><p class="card-subtitle">Argentina y Catamarca · porcentaje por censo</p></div></div>
+            <div id="ageing-chart"></div>
+            <div class="compare-legend"><span class="legend-key"><i class="legend-dot"></i>Argentina</span><span class="legend-key"><i class="legend-dot country"></i>Catamarca</span></div>
+          </article>
+        </div>
+        <div class="grid two">
+          <article class="card">
+            <div class="card-header"><div><h2>Estructura por edad y sexo</h2><p class="card-subtitle">Argentina · población por grupos quinquenales</p></div></div>
+            <div class="chart-list" id="pyramid-chart"></div>
+            <div class="compare-legend"><span class="legend-key"><i class="legend-dot"></i>Mujeres</span><span class="legend-key"><i class="legend-dot country"></i>Varones</span></div>
+            <p class="chart-note">La extensión de cada barra representa el volumen de población. Datos de sexo registrado al nacer.</p>
+          </article>
+          <article class="card">
+            <div class="card-header"><div><h2>Composición por sexo registrado al nacer</h2><p class="card-subtitle">Población total · Argentina</p></div></div>
+            <div id="sex-chart"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-social" data-title="Educación y salud" data-heading="Educación y cobertura de salud" data-description="Indicadores de acceso a cobertura de salud y máximo nivel educativo alcanzado en la población censada.">
+        <div class="grid two">
+          <article class="card">
+            <div class="card-header"><div><h2>Cobertura de salud</h2><p class="card-subtitle">Población en viviendas particulares · Argentina</p></div></div>
+            <div id="health-chart"></div>
+            <p class="chart-note">Incluye obra social o prepaga (incluido PAMI), programas estatales y población sin cobertura informada.</p>
+          </article>
+          <article class="card">
+            <div class="card-header"><div><h2>Trayectoria educativa</h2><p class="card-subtitle">Población de 5 años y más que ya no asiste · Argentina</p></div></div>
+            <div class="funnel" id="education-funnel"></div>
+            <p class="chart-note">Cada etapa agrupa a las personas que alcanzaron ese nivel o uno superior. Los porcentajes se calculan sobre quienes asistieron a la escuela y ya no asisten.</p>
+          </article>
+        </div>
+        <article class="card">
+          <div class="card-header"><div><h2>Máximo nivel educativo alcanzado</h2><p class="card-subtitle">Población total · Argentina · categorías disponibles en la planilla</p></div></div>
+          <div class="chart-list" id="education-levels"></div>
+          <p class="chart-note">En las categorías con datos, los segmentos distinguen nivel incompleto y completo. Para “Sin instrucción” e “Ignorado” la planilla solo informa el total.</p>
+        </article>
+      </section>
+
+      <footer class="source-note">
+        <strong>Fuente y metodología</strong>
+        <p>Datos provistos en <code>datos_censo_2022.xlsx</code>. Fuente principal: INDEC, <a href="https://censo.gob.ar/index.php/datos_definitivos/" target="_blank" rel="noreferrer">Censo Nacional de Población, Hogares y Viviendas 2022 — resultados definitivos</a>. La serie de censos históricos (1869–2022) indica como fuente a la <a href="https://www.entrerios.gov.ar/dgec/censos-historicos/" target="_blank" rel="noreferrer">Dirección General de Estadística y Censos de Entre Ríos</a>. Los totales, universos y denominadores se describen en cada panel según las notas de la planilla.</p>
+      </footer>
+    </main>
+  </div>
+  <script src="censo_data.js"></script>
+  <script>
+    (() => {
+      const D = window.CENSO_DATA;
+      const $ = (id) => document.getElementById(id);
+      const nf = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+      const one = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1, minimumFractionDigits: 0 });
+      const pct = (v) => `${one.format(Number(v) || 0)}%`;
+      const num = (v) => nf.format(Number(v) || 0);
+      const normalize = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/²/g, '2');
+      const value = (row, prefix) => {
+        const want = normalize(prefix);
+        const key = Object.keys(row || {}).find((k) => normalize(k).startsWith(want));
+        return key ? row[key] : null;
+      };
+      const text = (row, prefix) => String(value(row, prefix) ?? '');
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const sum = (items, getter) => items.reduce((a, x) => a + (Number(getter(x)) || 0), 0);
+      const totalRows = D.totales.rows;
+      const total = (label, jurisdiction) => {
+        const row = totalRows.find((r) => normalize(value(r, 'indicador')) === normalize(label));
+        return row ? Number(row[jurisdiction]) : 0;
+      };
+      const provinces = D.provincias.rows;
+      const services = D.servicios.rows;
+      const departments = D.departamentos.rows;
+      const catServiceRow = services.find((r) => text(r, 'provincia') === 'Catamarca');
+      const countryServices = D.catamarcaPais.rows;
+      const serviceRows = countryServices.filter((r) => !normalize(value(r, 'indicador')).includes('salud'));
+      const colors = ['#087f73', '#6f9eaa', '#c89138', '#8399b4', '#76aa91', '#bd7681'];
+      const statLabel = (type) => ({ population: 'Población 2022', growth: 'Variación 2010–2022', density: 'Densidad 2022' }[type]);
+      const provinceVal = (r, metric) => Number(value(r, metric === 'population' ? 'poblacion 2022' : metric === 'growth' ? 'crecimiento 2010-2022' : 'densidad 2022')) || 0;
+
+      function renderBars(target, rows, labelFn, valFn, formatFn, options = {}) {
+        const max = Math.max(...rows.map(valFn), 1);
+        $(target).innerHTML = `<div class="chart-list">${rows.map((r) => {
+          const v = valFn(r); const isCat = labelFn(r) === 'Catamarca';
+          return `<div class="bar-row ${isCat ? 'highlight' : ''}" title="${esc(labelFn(r))}: ${esc(formatFn(v))}"><span class="bar-label">${esc(labelFn(r))}</span><span class="bar-track"><span class="bar-fill ${options.fill || ''}" style="display:block;width:${Math.max(1.2, v / max * 100)}%"></span></span><span class="bar-value">${esc(formatFn(v))}</span></div>`;
+        }).join('')}</div>`;
+      }
+      function provinceRank(metric, target, noteId) {
+        const rows = [...provinces].sort((a, b) => provinceVal(b, metric) - provinceVal(a, metric)).slice(0, 10);
+        renderBars(target, rows, (r) => text(r, 'provincia'), (r) => provinceVal(r, metric), (v) => metric === 'population' ? num(v) : metric === 'growth' ? pct(v) : `${one.format(v)} hab/km²`);
+        if (noteId) $(noteId).textContent = `Top 10 de ${provinces.length} jurisdicciones · Catamarca resaltada cuando integra la selección.`;
+      }
+      function departmentRank(metric, target, noteId, limit = 8) {
+        const rows = [...departments].sort((a, b) => Number(value(b, metric === 'population' ? 'poblacion 2022' : 'variacion %')) - Number(value(a, metric === 'population' ? 'poblacion 2022' : 'variacion %'))).slice(0, limit);
+        renderBars(target, rows, (r) => text(r, 'departamento'), (r) => Number(value(r, metric === 'population' ? 'poblacion 2022' : 'variacion %')) || 0, (v) => metric === 'population' ? num(v) : pct(v));
+        if (noteId) $(noteId).textContent = `${rows.length} de ${departments.length} departamentos · ${metric === 'population' ? 'población censada en 2022.' : 'variación porcentual entre 2010 y 2022.'}`;
+      }
+      function renderCompare(target, rows) {
+        const max = Math.max(100, ...rows.flatMap((r) => [Number(value(r, 'argentina')) || 0, Number(value(r, 'catamarca')) || 0]));
+        $(target).innerHTML = rows.map((r) => {
+          const name = text(r, 'indicador').replace(/ \(%.*\)/, '');
+          const a = Number(value(r, 'argentina')) || 0, c = Number(value(r, 'catamarca')) || 0, gap = c - a;
+          return `<div class="compare-row"><span class="compare-name">${esc(name)}</span><span class="compare-bars"><span class="compare-line"><span style="width:${c / max * 100}%"></span></span><span class="compare-line country"><span style="width:${a / max * 100}%"></span></span></span><span class="compare-values"><span>${one.format(c)}% / ${one.format(a)}%</span><b class="${gap >= 0 ? 'delta-positive' : 'delta-negative'}">${gap >= 0 ? '+' : ''}${one.format(gap)} pp</b></span></div>`;
+        }).join('');
+      }
+      function lineChart(target, series, opts = {}) {
+        const W = 620, H = opts.height || 235, L = 48, R = 12, T = 12, B = 34;
+        const all = series.flatMap((s) => s.values.map((d) => d.y));
+        let min = opts.min ?? 0, max = opts.max ?? Math.max(...all) * 1.08;
+        if (opts.min === undefined && opts.zero === false) min = Math.min(...all) * .88;
+        const x = (i, n) => L + i * (W - L - R) / Math.max(1, n - 1);
+        const y = (v) => T + (max - v) * (H - T - B) / Math.max(1, max - min);
+        const grid = Array.from({ length: 4 }, (_, i) => {
+          const val = min + (max - min) * i / 3, yy = y(val);
+          return `<line class="gridline" x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}"/><text x="${L-7}" y="${yy+3}" text-anchor="end">${esc(opts.tick ? opts.tick(val) : num(val))}</text>`;
+        }).join('');
+        const content = series.map((s, si) => {
+          const pts = s.values.map((d, i) => [x(i, s.values.length), y(d.y)]);
+          const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join(' ');
+          const area = si === 0 && opts.area ? `<path class="area" d="${path} L${pts.at(-1)[0]},${H-B} L${pts[0][0]},${H-B} Z"/>` : '';
+          const circles = pts.map((p, i) => `<circle class="${si ? 'secondary' : ''}" cx="${p[0]}" cy="${p[1]}" r="3.3"><title>${esc(s.values[i].x)}: ${esc(opts.value ? opts.value(s.values[i].y) : num(s.values[i].y))}</title></circle>`).join('');
+          return `${area}<path class="series ${si ? 'secondary' : ''}" d="${path}"/>${circles}`;
+        }).join('');
+        const labels = series[0].values.map((d, i) => `<text x="${x(i, series[0].values.length)}" y="${H-10}" text-anchor="middle">${esc(d.x)}</text>`).join('');
+        $(target).innerHTML = `<svg class="line-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria || 'Gráfico de líneas')}">${grid}<line class="axis" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/>${content}${labels}</svg>`;
+      }
+      function donut(target, items, center, formatValue = (v) => num(v)) {
+        const vals = items.map((x) => Math.max(0, Number(x.value) || 0)); const totalVal = sum(vals, (x) => x); let cursor = 0;
+        const stops = vals.map((v, i) => { const start = cursor; cursor += totalVal ? v / totalVal * 100 : 0; return `${colors[i % colors.length]} ${start}% ${cursor}%`; }).join(',');
+        const legend = items.map((item, i) => `<div class="donut-item"><i style="background:${colors[i % colors.length]}"></i><span>${esc(item.label)}</span><b>${esc(formatValue(item.value))}</b></div>`).join('');
+        $(target).innerHTML = `<div class="donut-layout"><div class="donut" data-center="${esc(center)}" style="background:conic-gradient(${stops})" role="img" aria-label="${esc(items.map((i) => `${i.label}: ${formatValue(i.value)}`).join('; '))}"></div><div class="donut-legend">${legend}</div></div>`;
+      }
+      function renderHeatmap() {
+        const sel = $('heat-indicator'); const key = sel.value || normalize(value(D.servicios.rows[0], 'agua de red'));
+        const colName = Object.keys(D.servicios.rows[0]).find((k) => normalize(k) === key);
+        const sorted = [...services].sort((a, b) => Number(b[colName]) - Number(a[colName]));
+        const max = Math.max(...sorted.map((r) => Number(r[colName]) || 0));
+        $('service-heatmap').innerHTML = `<table class="heatmap"><thead><tr><th>Provincia</th><th>${esc(colName)}</th></tr></thead><tbody>${sorted.map((r) => {
+          const v = Number(r[colName]) || 0, alpha = .08 + (v / Math.max(max, 1)) * .28, cat = text(r, 'provincia') === 'Catamarca';
+          return `<tr class="${cat ? 'catamarca' : ''}"><td>${esc(text(r, 'provincia'))}</td><td><span class="heat-cell" style="display:block;padding:5px 7px;background:rgba(8,127,115,${alpha})">${one.format(v)}%</span></td></tr>`;
+        }).join('')}</tbody></table>`;
+      }
+      function renderCooking() {
+        const categories = ['Electricidad', 'Gas de red', 'Gas en tubo o a granel', 'Gas en garrafa', 'Leña o carbón', 'Otro'];
+        const colorsCooking = ['#1d5968', '#087f73', '#70aaa0', '#c89138', '#9b7457', '#a9b7ba'];
+        const cat = D.cocina.rows.find((r) => text(r, 'provincia') === 'Catamarca');
+        const all = D.cocina.rows;
+        const nation = Object.fromEntries(categories.map((name) => [name, sum(all, (r) => Number(r[name]) || 0)]));
+        const totalCat = Number(value(cat, 'total de hogares')) || 1, totalNation = sum(all, (r) => Number(value(r, 'total de hogares')) || 0) || 1;
+        const groups = [{ label: 'Catamarca', row: cat, total: totalCat }, { label: 'Argentina', row: nation, total: totalNation }];
+        $('cooking-chart').innerHTML = groups.map((g) => {
+          const segments = categories.map((name, i) => {
+            const count = Number(g.row[name]) || 0, share = count / g.total * 100;
+            return `<span title="${esc(name)}: ${one.format(share)}%" style="width:${share}%;background:${colorsCooking[i]}"></span>`;
+          }).join('');
+          return `<div class="stack-row"><span class="stack-label">${g.label}</span><div class="stacked-bar" role="img" aria-label="${g.label}: distribución de combustible para cocinar">${segments}</div></div>`;
+        }).join('') + `<div class="stack-legend">${categories.map((c, i) => `<span class="legend-key"><i class="legend-dot" style="background:${colorsCooking[i]}"></i>${esc(c)}</span>`).join('')}</div>`;
+      }
+      function renderScatter() {
+        const include = $('include-caba').checked;
+        const pts = D.densidadInternet.rows.filter((r) => include || text(r, 'provincia') !== 'Ciudad Autónoma de Buenos Aires');
+        const W = 620, H = 300, L = 58, R = 16, T = 16, B = 43;
+        const maxX = Math.max(...pts.map((r) => Number(value(r, 'densidad')) || 0)) * 1.08;
+        const minY = 40, maxY = 100;
+        const x = (v) => L + (Number(v) || 0) / maxX * (W - L - R);
+        const y = (v) => T + (maxY - v) / (maxY - minY) * (H - T - B);
+        const grid = [0, .25, .5, .75, 1].map((t) => {
+          const gx = L + t * (W-L-R), gy = T + t * (H-T-B), xv = t * maxX, yv = maxY - t * (maxY-minY);
+          return `<line class="grid" x1="${gx}" x2="${gx}" y1="${T}" y2="${H-B}"/><text x="${gx}" y="${H-20}" text-anchor="middle">${one.format(xv)}</text><line class="grid" x1="${L}" x2="${W-R}" y1="${gy}" y2="${gy}"/><text x="${L-8}" y="${gy+3}" text-anchor="end">${one.format(yv)}%</text>`;
+        }).join('');
+        const points = pts.map((r) => {
+          const name = text(r, 'provincia'), xx = x(value(r, 'densidad')), yy = y(value(r, 'hogares con internet'));
+          const cls = name === 'Catamarca' ? 'cat' : name === 'Ciudad Autónoma de Buenos Aires' ? 'caba' : '';
+          const label = name === 'Catamarca' ? `<text class="label-cat" x="${xx+8}" y="${yy-8}">Catamarca</text>` : '';
+          return `<circle class="point ${cls}" cx="${xx}" cy="${yy}" r="${name === 'Catamarca' ? 6 : 4.5}"><title>${esc(name)} · ${one.format(Number(value(r, 'densidad')))} hab/km² · internet ${one.format(Number(value(r, 'hogares con internet')))}%</title></circle>${label}`;
+        }).join('');
+        $('scatter-chart').innerHTML = `<svg class="scatter-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dispersión de densidad poblacional e internet por provincia">${grid}<line class="grid" x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}"/><line class="grid" x1="${L}" x2="${L}" y1="${T}" y2="${H-B}"/>${points}<text x="${(L+W-R)/2}" y="${H-2}" text-anchor="middle">Densidad de población (hab/km²)</text></svg>`;
+      }
+      function renderPyramid() {
+        const rows = D.edades.rows; const max = Math.max(...rows.flatMap((r) => [Number(value(r, 'mujeres')) || 0, Number(value(r, 'varones')) || 0]));
+        $('pyramid-chart').innerHTML = rows.map((r) => {
+          const women = Number(value(r, 'mujeres')) || 0, men = Number(value(r, 'varones')) || 0;
+          return `<div class="bar-row" style="grid-template-columns:minmax(60px,.8fr) minmax(60px,1fr) 48px minmax(60px,1fr) minmax(60px,.8fr)"><span class="bar-value" style="text-align:right">${num(women)}</span><span class="bar-track" style="display:flex;justify-content:flex-end"><span class="bar-fill" style="width:${women/max*100}%"></span></span><span class="bar-label" style="text-align:center">${esc(text(r, 'edad'))}</span><span class="bar-track"><span class="bar-fill secondary" style="display:block;width:${men/max*100}%"></span></span><span class="bar-value">${num(men)}</span></div>`;
+        }).join('');
+      }
+      function renderFunnel() {
+        const rows = D.educacion.rows, max = Number(value(rows[0], 'personas')) || 1;
+        $('education-funnel').innerHTML = rows.map((r) => {
+          const v = Number(value(r, 'personas')) || 0, share = v / max * 100;
+          return `<div class="funnel-row"><div><div class="funnel-label">${esc(text(r, 'etapa'))}</div><div class="funnel-track"><div class="funnel-fill" style="width:${share}%">${pct(share)}</div></div></div><span class="funnel-value">${num(v)}</span></div>`;
+        }).join('');
+      }
+      function renderEducationLevels() {
+        const rows = [...D.nivelEducativo.rows].sort((a, b) => (Number(value(b, 'total')) || 0) - (Number(value(a, 'total')) || 0));
+        const max = Math.max(...rows.map((r) => Number(value(r, 'total')) || 0));
+        $('education-levels').innerHTML = rows.map((r) => {
+          const totalV = Number(value(r, 'total')) || 0, inc = Number(value(r, 'incompleto')) || 0, comp = Number(value(r, 'completo')) || 0;
+          const hasDetail = inc + comp > 0;
+          return `<div class="bar-row" style="grid-template-columns:minmax(130px,1fr) minmax(100px,2fr) auto"><span class="bar-label">${esc(text(r, 'nivel'))}</span><span class="bar-track" title="${hasDetail ? `Incompleto ${pct(inc/totalV*100)} · Completo ${pct(comp/totalV*100)}` : 'Sin desagregación de estado'}">${hasDetail ? `<span class="bar-fill secondary" style="display:block;float:left;width:${inc/max*100}%;height:100%"></span><span class="bar-fill" style="display:block;float:left;width:${comp/max*100}%;height:100%"></span>` : `<span class="bar-fill gold" style="display:block;width:${totalV/max*100}%"></span>`}</span><span class="bar-value">${num(totalV)}</span></div>`;
+        }).join('') + `<div class="compare-legend"><span class="legend-key"><i class="legend-dot country"></i>Incompleto</span><span class="legend-key"><i class="legend-dot"></i>Completo</span><span class="legend-key"><i class="legend-dot" style="background:${colors[2]}"></i>Total sin desagregar</span></div>`;
+      }
+      function renderProvinceTable() {
+        const rows = [...provinces].sort((a, b) => Number(value(b, 'poblacion 2022')) - Number(value(a, 'poblacion 2022')));
+        $('province-table').innerHTML = `<table class="data-table"><thead><tr><th>Provincia</th><th>Población 2010</th><th>Población 2022</th><th>Variación</th><th>Densidad</th></tr></thead><tbody>${rows.map((r) => `<tr class="${text(r, 'provincia') === 'Catamarca' ? 'catamarca' : ''}"><td>${esc(text(r, 'provincia'))}</td><td>${num(value(r, 'poblacion 2010'))}</td><td>${num(value(r, 'poblacion 2022'))}</td><td>${pct(value(r, 'crecimiento'))}</td><td>${one.format(Number(value(r, 'densidad')))} hab/km²</td></tr>`).join('')}</tbody></table>`;
+      }
+      function renderKpis() {
+        const items = [
+          ['Población', num(total('Población total', 'Catamarca')), `Argentina: ${num(total('Población total', 'Argentina'))}`],
+          ['Hogares', num(total('Hogares', 'Catamarca')), `Argentina: ${num(total('Hogares', 'Argentina'))}`],
+          ['Variación 2010–2022', `${one.format(provinceVal(provinces.find((r) => text(r, 'provincia') === 'Catamarca'), 'growth'))}%`, 'Catamarca'],
+          ['Densidad poblacional', `${one.format(total('Densidad (habitantes por km²)', 'Catamarca'))} hab/km²`, `Argentina: ${one.format(total('Densidad (habitantes por km²)', 'Argentina'))} hab/km²`]
+        ];
+        $('kpis').innerHTML = items.map((x) => `<article class="kpi"><div class="kpi-label">${esc(x[0])}</div><div class="kpi-value">${esc(x[1])}</div><div class="kpi-note">${esc(x[2])}</div></article>`).join('');
+      }
+      function renderHistory(target, area = false) {
+        const vals = D.censos.rows.map((r) => ({ x: String(value(r, 'año')), y: Number(value(r, 'población')) || 0 }));
+        lineChart(target, [{ values: vals }], { area, height: 230, tick: (v) => v >= 1e6 ? `${one.format(v/1e6)} M` : num(v), value: num, aria: 'Población total argentina por censo' });
+      }
+      function renderAgeing() {
+        const rows = D.mayores65.rows;
+        lineChart('ageing-chart', [
+          { values: rows.map((r) => ({ x: String(value(r, 'año')), y: Number(value(r, 'argentina')) || 0 })) },
+          { values: rows.map((r) => ({ x: String(value(r, 'año')), y: Number(value(r, 'catamarca')) || 0 })) }
+        ], { min: 5, max: 13, zero: false, height: 230, tick: (v) => `${one.format(v)}%`, value: pct, aria: 'Población de 65 años y más, Argentina y Catamarca' });
+      }
+      function renderInitial() {
+        renderKpis();
+        provinceRank('population', 'province-rank', 'province-rank-note');
+        provinceRank('population', 'province-rank-territory');
+        departmentRank('population', 'department-rank', 'department-note');
+        departmentRank('population', 'department-rank-territory', null, departments.length);
+        renderCompare('services-compare', serviceRows);
+        renderCompare('territory-services', serviceRows);
+        renderCompare('housing-compare', serviceRows);
+        renderHistory('history-chart', true);
+        renderHistory('population-history', true);
+        renderAgeing();
+        renderProvinceTable();
+        renderPyramid();
+        renderFunnel();
+        renderEducationLevels();
+        renderCooking();
+        renderScatter();
+        const health = D.saludSexo.rows.filter((r) => normalize(text(r, 'categoría')).startsWith('cobertura de salud'));
+        donut('health-chart', health.map((r) => ({ label: text(r, 'categoría').replace('Cobertura de salud: ', ''), value: Number(value(r, 'Argentina')) || 0 })), 'Cobertura', num);
+        const sex = D.saludSexo.rows.filter((r) => normalize(text(r, 'categoría')).startsWith('sexo registrado'));
+        donut('sex-chart', sex.map((r) => ({ label: text(r, 'categoría').replace('Sexo registrado al nacer: ', ''), value: Number(value(r, 'Argentina')) || 0 })), 'Argentina', num);
+        const water = serviceRows.find((r) => normalize(value(r, 'indicador')).startsWith('agua'));
+        const internet = serviceRows.find((r) => normalize(value(r, 'indicador')).startsWith('internet'));
+        const gas = serviceRows.find((r) => normalize(value(r, 'indicador')).startsWith('gas'));
+        const diffs = [water, internet, gas].filter(Boolean).map((r) => ({ name: text(r, 'indicador').replace(/ \(%.*\)/, ''), d: Number(value(r, 'catamarca')) - Number(value(r, 'argentina')) }));
+        $('headline-insight').innerHTML = `<span class="insight-mark">i</span><div><strong>Lectura comparativa</strong><p>En Catamarca, el acceso a agua de red supera el promedio nacional en ${one.format(diffs[0]?.d || 0)} puntos porcentuales. La proporción de hogares con internet registra una brecha de ${one.format(diffs[1]?.d || 0)} pp y el gas de red para cocinar, de ${one.format(diffs[2]?.d || 0)} pp respecto del total del país.</p></div>`;
+        $('heat-indicator').innerHTML = Object.keys(services[0]).filter((k) => normalize(k) !== 'provincia').map((k) => `<option value="${esc(normalize(k))}">${esc(k)}</option>`).join('');
+        renderHeatmap();
+        const catIndicators = serviceRows.slice(0, 5);
+        renderBars('housing-kpis', catIndicators.map((r) => ({ label: text(r, 'indicador').replace(/ \(%.*\)/, ''), v: Number(value(r, 'catamarca')) })), (r) => r.label, (r) => r.v, pct);
+      }
+      const labels = {};
+      document.querySelectorAll('[data-view]').forEach((button) => {
+        const panel = $(`view-${button.dataset.view}`);
+        labels[button.dataset.view] = { title: panel.dataset.title, heading: panel.dataset.heading, description: panel.dataset.description };
+        button.addEventListener('click', () => {
+          document.querySelectorAll('.nav button').forEach((b) => b.classList.toggle('active', b === button));
+          document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v === panel));
+          $('crumb-current').textContent = labels[button.dataset.view].title;
+          $('page-title').textContent = labels[button.dataset.view].heading;
+          $('page-description').textContent = labels[button.dataset.view].description;
+          $('sidebar').classList.remove('open'); $('mobile-overlay').classList.remove('open'); $('mobile-menu').setAttribute('aria-expanded', 'false');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+      $('province-metric').addEventListener('change', (e) => provinceRank(e.target.value, 'province-rank', 'province-rank-note'));
+      $('province-metric-territory').addEventListener('change', (e) => provinceRank(e.target.value, 'province-rank-territory'));
+      $('department-metric').addEventListener('change', (e) => departmentRank(e.target.value, 'department-rank', 'department-note'));
+      $('department-metric-territory').addEventListener('change', (e) => departmentRank(e.target.value, 'department-rank-territory', null, departments.length));
+      $('heat-indicator').addEventListener('change', renderHeatmap);
+      $('include-caba').addEventListener('change', renderScatter);
+      $('print-button').addEventListener('click', () => window.print());
+      $('mobile-menu').addEventListener('click', () => {
+        const open = !$('sidebar').classList.contains('open'); $('sidebar').classList.toggle('open', open); $('mobile-overlay').classList.toggle('open', open); $('mobile-menu').setAttribute('aria-expanded', String(open));
+      });
+      $('mobile-overlay').addEventListener('click', () => { $('sidebar').classList.remove('open'); $('mobile-overlay').classList.remove('open'); $('mobile-menu').setAttribute('aria-expanded', 'false'); });
+      renderInitial();
+    })();
+  </script>
+</body>
+</html>
