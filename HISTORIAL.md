@@ -29,3 +29,9 @@
 **Pedido:** hacer que las tarjetas se muestren más dinámicas y resalten un poco más.
 **Qué se hizo:** se reforzó la elevación, sombra y borde al interactuar con las tarjetas KPI y las tarjetas de gráficos; se agregó una banda de acento animada y un realce leve de los valores y títulos. El estado se activa con mouse, teclado o toque, y respeta la preferencia de movimiento reducido.
 **Qué falta:** nada.
+
+## Tarea 06 - Intentar publicar los cambios del tablero
+**Fecha:** 2026-12-11
+**Pedido:** subir los cambios de estilo, interactividad y contexto del tablero a GitHub.
+**Qué se hizo:** se guardaron los cambios en el commit local `2e18742` (`Refresh dashboard palette and card interactions`). El intento de `git push origin main` falló porque no hubo conexión con `github.com:443`; los cambios permanecen en la rama local `main`.
+**Qué falta:** cuando haya conexión, ejecutar `git push origin main` desde esta carpeta para publicar los commits locales pendientes.
