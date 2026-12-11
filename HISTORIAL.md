@@ -35,3 +35,15 @@
 **Pedido:** subir los cambios de estilo, interactividad y contexto del tablero a GitHub.
 **Qué se hizo:** se guardaron los cambios en el commit local `2e18742` (`Refresh dashboard palette and card interactions`). El intento de `git push origin main` falló porque no hubo conexión con `github.com:443`; los cambios permanecen en la rama local `main`.
 **Qué falta:** cuando haya conexión, ejecutar `git push origin main` desde esta carpeta para publicar los commits locales pendientes.
+
+## Tarea 07 - Resaltar más los bordes de las tarjetas
+**Fecha:** 2026-12-11
+**Pedido:** hacer que los bordes de las tarjetas resalten un poco más.
+**Qué se hizo:** se aumentó levemente el grosor y contraste del borde de las tarjetas KPI y de gráficos, y se oscureció el borde durante hover, foco de teclado o toque para que el realce previo se note mejor.
+**Qué falta:** nada.
+
+## Tarea 08 - Dar dinamismo al menú de navegación
+**Fecha:** 2026-12-11
+**Pedido:** hacer más dinámicas y resaltantes las opciones del menú (Resumen ejecutivo, Territorio y las demás vistas).
+**Qué se hizo:** se agregó una respuesta visual breve al hover, una marca lateral animada para la vista activa, realce del icono y un indicador de flecha; se conserva el contraste del menú oscuro y la paleta ciruela/índigo con acento coral.
+**Qué falta:** nada.
