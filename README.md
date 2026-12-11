@@ -10,3 +10,7 @@ El tablero incluye indicadores comparativos de Catamarca y Argentina, rankings p
 Para regenerar los datos web a partir del Excel, ejecutar `python generar_datos_censo.py` desde esta carpeta. El tablero usa SVG y HTML nativos, por lo que funciona sin dependencias de gráficos externas.
 
 Fuente principal: INDEC, [Censo Nacional 2022, resultados definitivos](https://censo.gob.ar/index.php/datos_definitivos/). La serie histórica 1869–2022 conserva la fuente indicada en la planilla: [DGEC de Entre Ríos](https://www.entrerios.gov.ar/dgec/censos-historicos/).
+
+## Fuentes y contexto
+
+La página incluye un apartado con el origen de los datos, una síntesis sobre qué releva un censo y notas históricas del operativo argentino. Las referencias enlazan a publicaciones del INDEC y a la fuente de la serie histórica consignada en la planilla.
