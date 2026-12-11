@@ -47,3 +47,9 @@
 **Pedido:** hacer más dinámicas y resaltantes las opciones del menú (Resumen ejecutivo, Territorio y las demás vistas).
 **Qué se hizo:** se agregó una respuesta visual breve al hover, una marca lateral animada para la vista activa, realce del icono y un indicador de flecha; se conserva el contraste del menú oscuro y la paleta ciruela/índigo con acento coral.
 **Qué falta:** nada.
+
+## Tarea 09 - Intentar publicar los cambios de tarjetas y navegación
+**Fecha:** 2026-12-11
+**Pedido:** subir a GitHub los cambios recientes de estilo e interacción.
+**Qué se hizo:** se guardaron los cambios en el commit local `b5632a4` (`Polish card borders and navigation interactions`). El `git push origin main` no pudo conectar con `github.com:443`, por lo que el commit permanece en `main` local.
+**Qué falta:** publicar cuando haya conexión con `git push origin main`, ejecutado desde `C:\IAGenerativa\Trabajo Practico 2`.
